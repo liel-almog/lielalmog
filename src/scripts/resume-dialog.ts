@@ -7,10 +7,10 @@ function initResumeDialog() {
     /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
     (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   const preview = dialog.querySelector<HTMLElement>("[data-resume-preview]");
+  // Contents of a <template> stay inert, so selecting one won't load the image or PDF.
   const template = dialog.querySelector<HTMLTemplateElement>(
     isMobileDevice ? "[data-resume-image]" : "[data-resume-pdf]",
   );
-  if (preview && template) preview.append(template.content.cloneNode(true));
 
   const visualViewport = window.visualViewport;
   if (isMobileDevice && preview && visualViewport) {
@@ -37,6 +37,9 @@ function initResumeDialog() {
 
         if (event.detail > 0) link.blur();
         previousOverflow = document.documentElement.style.overflow;
+        // The first replacement detaches both templates from the DOM. This handler
+        // keeps a reference to the selected one and clones its contents on each open.
+        if (preview && template) preview.replaceChildren(template.content.cloneNode(true));
         dialog.showModal();
         dialog.focus({ preventScroll: true });
         document.documentElement.style.overflow = "hidden";
@@ -44,6 +47,9 @@ function initResumeDialog() {
     });
 
   dialog.addEventListener("close", () => {
+    if (dialog.open) return;
+    // Remove the active image or PDF viewer while the dialog is closed.
+    preview?.replaceChildren();
     document.documentElement.style.overflow = previousOverflow;
   });
 
